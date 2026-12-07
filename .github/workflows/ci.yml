@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Smoke mock CLI
+        run: |
+          node dist/cli.js issues acme/demo --mock --json | tee /tmp/issues.json
+          node dist/cli.js pr acme/demo 12 --mock | tee /tmp/pr.txt
+          node -e "const fs=require('fs'); const j=JSON.parse(fs.readFileSync('/tmp/issues.json','utf8')); if(!j.results?.length) process.exit(1);"
