@@ -1,144 +1,121 @@
 # with-grok-builder
 
-**grok-triage** — a TypeScript CLI that pulls GitHub issues / pull requests and asks [xAI Grok](https://docs.x.ai) (OpenAI-compatible API) to produce maintainer-ready triage and review reports.
+**Grok Bot Studio** — listen to a voice conversation, optionally inspect uploaded files, ask Grok to recommend local Grok Bots that can do real work on your computer, and **generate a runnable scaffold only after explicit human approval**.
 
-> Built for the [Grok for Builders](https://grok.com) developer program: a practical, testable open-source tool that shows how Grok accelerates repository hygiene.
+> Built for the Grok for Builders program: a human-in-the-loop agent studio powered by xAI’s OpenAI-compatible Chat API and Voice (Speech-to-Text) API.
 
 ## Problem
 
-Open-source maintainers burn hours every week reading noisy issue trackers and large PRs. Priority is implicit, labels drift, and review notes are inconsistent across contributors. **grok-triage** turns raw GitHub metadata into structured action lists:
+People describe repetitive computer work in conversation (“every Monday I clean this CSV and draft Slack notes”), but jumping straight into an autonomous agent is risky. This project separates **understanding → recommendation → approval → generation** so nothing is written to disk until the user confirms the bot’s role and tool permissions.
 
-- Issue summaries with **P0–P3 priority** and suggested labels
-- Concrete next actions for maintainers
-- PR review briefs covering risk, strengths, concerns, and merge guidance
+## Core flow
 
-## Features
+1. **Intake** — record from the browser mic or upload audio; attach CSV/docs/code.
+2. **Transcribe** — xAI STT (`POST /v1/stt`, model `grok-voice-transcribe-2.0`) when `XAI_API_KEY` is set; otherwise a deterministic **mock** transcript.
+3. **Analyze & recommend** — Grok extracts goals/recurring work and proposes **1–3 bots** with tools, risks, and benefits.
+4. **Approve (HITL)** — user selects a candidate, reviews permissions, and must send `explicitApproval: true`. Reject / revision feedback re-opens recommendation. **No files are generated before approval.**
+5. **Generate** — writes `bot.config.json`, system prompt, and a dry-runnable Node scaffold under `./output/`.
 
-- `grok-triage issues <owner/repo>` — triage open issues
-- `grok-triage pr <owner/repo> <number>` — PR review summary
-- `--mock` fixture mode (no API keys) for demos and CI
-- `--dry-run` to fetch real GitHub data while skipping Grok calls
-- Text + JSON output formats
-- Strict TypeScript, ESLint, Vitest, and GitHub Actions CI
-
-## Requirements
-
-- Node.js 20+
-- Optional: `XAI_API_KEY` for live Grok calls ([console.x.ai](https://console.x.ai/))
-- Optional: `GITHUB_TOKEN` for private repos / higher rate limits
-
-## Install
+## Quick start (no API keys)
 
 ```bash
 git clone https://github.com/907jyj-jung/with-grok-builder.git
 cd with-grok-builder
 npm ci
-cp .env.example .env   # set XAI_API_KEY for live mode
 npm run build
-npm link               # optional: expose `grok-triage` globally
+npm run start -- --mock
+# open http://127.0.0.1:8787
 ```
 
-## Quick start (no keys)
+CLI smoke demo (prints recommendations, proves the approval gate, then generates):
 
 ```bash
-npm run build
-node dist/cli.js issues 907jyj-jung/with-grok-builder --mock
-node dist/cli.js pr acme/demo 12 --mock --json
+node dist/cli.js demo --mock
 ```
 
-### Example output
+![Grok Bot Studio UI](docs/assets/studio-ui.png)
+
+### Example mock recommendation (CLI)
 
 ```text
-Issue triage · 907jyj-jung/with-grok-builder
-mode=mock  model=grok-2-latest  issues=3  at=2026-03-12T12:00:00.000Z
+Recommended bots:
+- Monday Ops Summarizer (bot-ops-summarizer): Reads CSV exports, drafts Slack/Notion-ready summaries, and waits for your publish approval.
+- CSV Anomaly Watcher (bot-anomaly-watcher): Focuses on detecting outliers and schema drift before you share numbers.
+- Meeting Follow-up Captain (bot-meeting-captain): Turns voice notes + attached docs into owner-assigned follow-ups.
+Approval gate blocked early generate: Generation is blocked until the user explicitly approves a recommended bot.
 
- P0   #61  Rate-limit retries for GitHub API are too aggressive
-  summary : GitHub secondary rate-limit handling retries too quickly and wastes remaining quota.
-  labels  : bug, performance, reliability
-  why     : Affects all live triage runs under load; likely to cause intermittent CI/maintainer failures.
-  next    : Confirm reproduction with mocked 403 secondary rate limit; Ship exponential backoff + jitter; Add regression test for retry spacing
-
- P1   #42  CLI crashes when repository has zero open issues
-  summary : Empty open-issue list crashes the CLI instead of returning a clean empty report.
-  labels  : bug, good first issue, ux
-  why     : Breaks first-run experience for quiet repositories; small surface area for a new contributor.
-  next    : Guard zero-length responses; Print a friendly empty-state message
-
-notes: Mock triage highlights reliability work (#61) as the top priority, followed by empty-state UX and Markdown export.
+Generated: ./output/monday-ops-summarizer-<id>
+Artifacts: bot.config.json, README.md, package.json, src/run.mjs, SYSTEM_PROMPT.md
 ```
 
-## Live usage
+## Live mode
 
 ```bash
-export XAI_API_KEY=xai-...
-# optional
-export GITHUB_TOKEN=ghp_...
-export XAI_MODEL=grok-2-latest
-
-node dist/cli.js issues owner/repo --limit 15
-node dist/cli.js pr owner/repo 128 --format json
+cp .env.example .env
+# set XAI_API_KEY=xai-...
+npm run dev
 ```
 
-Dry-run (real GitHub fetch, no Grok call):
+| Variable | Purpose |
+| --- | --- |
+| `XAI_API_KEY` | Grok chat + xAI Speech-to-Text |
+| `XAI_MODEL` | Chat model (default `grok-2-latest`) |
+| `XAI_STT_MODEL` | STT model (default `grok-voice-transcribe-2.0`) |
+| `GROK_BOT_STUDIO_MOCK=1` | Force mock STT + mock recommendations |
 
-```bash
-node dist/cli.js issues owner/repo --dry-run
-```
+Docs: [https://docs.x.ai](https://docs.x.ai)
 
 ## Architecture
 
 ```text
+public/                 Web UI (mic, uploads, cards, approve/generate)
 src/
-  cli.ts                 # Commander entrypoint
-  config.ts              # env + flag resolution
-  commands/              # issues / pr orchestration
-  github/                # Octokit client + repo parsing
-  grok/                  # OpenAI-compatible xAI client + prompts + JSON schemas
-  mock/                  # deterministic fixtures for demos/tests
-  report/                # text / JSON formatters
-tests/                   # Vitest unit tests (API mocked / fixtures)
-.github/workflows/ci.yml # typecheck + lint + test + build + smoke
+  server/               Express API + static hosting
+  core/stt/             STT provider adapter (xAI | mock)
+  core/grok/            Recommendation prompts + Zod validation
+  core/approval.ts      Human-in-the-loop gate (unit tested)
+  core/generate.ts      Scaffold writer (blocked until approved)
+  cli.ts                demo / serve entrypoints
+tests/                  Approval, parsing, generate, HTTP flow
 ```
 
-Data flow:
+### API sketch
 
-1. Parse `owner/repo` (or URL)
-2. Fetch issues/PR via GitHub REST (`--mock` uses fixtures)
-3. Build a structured prompt for Grok
-4. Call `https://api.x.ai/v1` with the official OpenAI SDK (`baseURL` override)
-5. Validate JSON with Zod and render a report
+- `POST /api/sessions` → create session (`mock` flag)
+- `POST /api/sessions/:id/transcript` → audio upload or text
+- `POST /api/sessions/:id/files` → document uploads
+- `POST /api/sessions/:id/recommend` → Grok / mock candidates
+- `POST /api/sessions/:id/approve` → requires `explicitApproval: true`
+- `POST /api/sessions/:id/reject` → reject or request revision
+- `POST /api/sessions/:id/generate` → **403 until approved**
 
 ## How Grok is used
 
-- **API**: xAI OpenAI-compatible Chat Completions (`XAI_API_KEY`, default model `grok-2-latest`)
-- **Issues**: Grok ranks severity, proposes labels, and lists maintainer next steps
-- **PRs**: Grok summarizes risk, strengths/concerns, test gaps, and merge recommendation
-- **Safety**: live mode requires a key; CI and demos use `--mock` so no secrets are needed
-
-See [docs.x.ai](https://docs.x.ai) for current models and limits.
+- **Speech-to-Text**: xAI Voice API multipart ` /v1/stt ` when keys exist.
+- **Recommendation**: Chat Completions (OpenAI-compatible) with JSON schema validation via Zod.
+- **Safety**: mock providers keep CI/demos key-free; generation is a hard gate on approval state.
 
 ## Scripts
 
 | Command | Description |
 | --- | --- |
-| `npm run dev -- issues acme/demo --mock` | Run CLI via tsx |
-| `npm run build` | Emit `dist/` |
-| `npm test` | Vitest unit tests |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run ci` | Full local CI gate |
+| `npm run dev` | Watch server on `:8787` |
+| `npm run build` | Compile + copy `public/` |
+| `npm test` | Vitest (approval + API flow) |
+| `npm run ci` | typecheck + lint + test + build |
+| `node dist/cli.js demo --mock` | End-to-end mock demo |
 
 ## Roadmap
 
-- [ ] Markdown / SARIF export for weekly maintainer digests
-- [ ] Apply suggested labels via GitHub API with `--apply` (opt-in)
-- [ ] Comment draft review summaries onto PRs
-- [ ] Streaming progress UI for large repositories
-- [ ] Eval suite comparing Grok models on triage quality
+- [ ] Streaming mic → realtime STT websocket
+- [ ] Richer file parsers (PDF/DOCX)
+- [ ] One-click “apply revision” that re-prompts with prior candidate diffs
+- [ ] Signed approval receipts for audit logs
+- [ ] Export scaffolds compatible with hosted Grok Bot runtimes as they evolve
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). Bug and feature templates live under `.github/ISSUE_TEMPLATE/`.
+See [CONTRIBUTING.md](./CONTRIBUTING.md). Issue templates live in `.github/ISSUE_TEMPLATE/`.
 
 ## License
 
@@ -148,10 +125,9 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md). Bug and feature templates live under `
 
 ## 한국어 요약
 
-**with-grok-builder**는 GitHub 이슈/PR을 가져와 xAI Grok으로 요약·우선순위·라벨 제안·리뷰 브리핑을 만드는 TypeScript CLI입니다.
+**with-grok-builder (Grok Bot Studio)**는 음성 대화와 업로드 파일을 분석해, 내 컴퓨터에서 실제 업무를 도울 **Grok Bot 후보**를 추천하고, 사용자가 권한 범위를 **명시적으로 승인한 뒤에만** 설정/스캐폴드를 생성하는 도구입니다.
 
-- 설치: `npm ci && npm run build`
-- 키 없이 데모: `node dist/cli.js issues owner/repo --mock`
-- 실제 분석: `.env`에 `XAI_API_KEY` 설정 후 `issues` / `pr` 명령 실행
-- 품질 장치: 엄격한 TypeScript, ESLint, Vitest(모킹), GitHub Actions CI
+- 키 없이 데모: `npm run build && npm run start -- --mock` → `http://127.0.0.1:8787`
+- STT: xAI Voice API 사용 가능 시 연동, 아니면 mock 어댑터
+- 승인 전 파일 생성 금지 (단위 테스트 + API 403으로 검증)
 - 라이선스: MIT
