@@ -1,0 +1,67 @@
+{
+  "name": "with-grok-builder",
+  "version": "1.0.0",
+  "description": "GitHub issue/PR triage CLI powered by xAI Grok (OpenAI-compatible API)",
+  "type": "module",
+  "bin": {
+    "grok-triage": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx src/cli.ts",
+    "start": "node dist/cli.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "ci": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "grok",
+    "xai",
+    "github",
+    "cli",
+    "issue-triage",
+    "code-review",
+    "openai-compatible"
+  ],
+  "author": "907jyj-jung",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/907jyj-jung/with-grok-builder.git"
+  },
+  "bugs": {
+    "url": "https://github.com/907jyj-jung/with-grok-builder/issues"
+  },
+  "homepage": "https://github.com/907jyj-jung/with-grok-builder#readme",
+  "dependencies": {
+    "@octokit/rest": "^22.0.1",
+    "chalk": "^6.0.1",
+    "commander": "^15.1.0",
+    "openai": "^7.71.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
