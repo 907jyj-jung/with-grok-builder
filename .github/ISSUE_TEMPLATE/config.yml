@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: xAI API docs
+    url: https://docs.x.ai
+    about: OpenAI-compatible Grok API reference

@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a defect in grok-triage
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **with-grok-builder**. Please include enough detail to reproduce.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Commands, flags, and repository used
+      placeholder: |
+        1. npm ci && npm run build
+        2. node dist/cli.js issues owner/repo --mock
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Node.js version
+      placeholder: v22.x
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / stack traces
+      render: text
