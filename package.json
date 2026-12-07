@@ -1,10 +1,10 @@
 {
   "name": "with-grok-builder",
-  "version": "1.0.0",
-  "description": "GitHub issue/PR triage CLI powered by xAI Grok (OpenAI-compatible API)",
+  "version": "2.0.0",
+  "description": "Voice + file intake that recommends Grok Bots and generates scaffolds only after human approval",
   "type": "module",
   "bin": {
-    "grok-triage": "./dist/cli.js"
+    "grok-bot-studio": "./dist/cli.js"
   },
   "main": "./dist/index.js",
   "exports": {
@@ -12,15 +12,16 @@
   },
   "files": [
     "dist",
+    "public",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "dev": "tsx src/cli.ts",
-    "start": "node dist/cli.js",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-public.mjs",
+    "dev": "tsx watch src/server/index.ts",
+    "start": "node dist/server/index.js",
+    "cli": "tsx src/cli.ts",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -32,11 +33,12 @@
   "keywords": [
     "grok",
     "xai",
-    "github",
-    "cli",
-    "issue-triage",
-    "code-review",
-    "openai-compatible"
+    "grok-bot",
+    "voice",
+    "stt",
+    "human-in-the-loop",
+    "agent-scaffold",
+    "typescript"
   ],
   "author": "907jyj-jung",
   "license": "MIT",
@@ -49,14 +51,17 @@
   },
   "homepage": "https://github.com/907jyj-jung/with-grok-builder#readme",
   "dependencies": {
-    "@octokit/rest": "^22.0.1",
-    "chalk": "^6.0.1",
-    "commander": "^15.1.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
     "openai": "^7.71.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.11",
     "eslint": "^10.16.0",
     "tsx": "^4.23.15",

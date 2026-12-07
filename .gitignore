@@ -12,6 +12,11 @@ coverage/
 .env.*.local
 !.env.example
 
+# Generated bot scaffolds (local runs)
+output/
+tmp/
+uploads/
+
 # Logs / OS
 *.log
 npm-debug.log*
@@ -26,5 +31,4 @@ Thumbs.db
 # Test / cache
 .vitest/
 .eslintcache
-tmp/
 *.tmp
