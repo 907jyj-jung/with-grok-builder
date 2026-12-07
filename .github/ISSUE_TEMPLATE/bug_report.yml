@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a defect in grok-triage
+description: Report a defect in Grok Bot Studio
 title: "[bug] "
 labels: ["bug"]
 body:
@@ -21,7 +21,7 @@ body:
       description: Commands, flags, and repository used
       placeholder: |
         1. npm ci && npm run build
-        2. node dist/cli.js issues owner/repo --mock
+        2. npm run start -- --mock
     validations:
       required: true
   - type: textarea

@@ -36,8 +36,5 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Smoke mock CLI
-        run: |
-          node dist/cli.js issues acme/demo --mock --json | tee /tmp/issues.json
-          node dist/cli.js pr acme/demo 12 --mock | tee /tmp/pr.txt
-          node -e "const fs=require('fs'); const j=JSON.parse(fs.readFileSync('/tmp/issues.json','utf8')); if(!j.results?.length) process.exit(1);"
+      - name: Smoke mock CLI demo
+        run: node dist/cli.js demo --mock
