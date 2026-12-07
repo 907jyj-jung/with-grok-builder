@@ -1,11 +1,13 @@
-export { loadConfig, resolveMode, assertLiveKeys } from "./config.js";
-export { parseRepo } from "./github/parse-repo.js";
-export { GitHubClient } from "./github/client.js";
-export { GrokClient, extractJson } from "./grok/client.js";
-export { runIssuesCommand } from "./commands/issues.js";
-export { runPrCommand } from "./commands/pr.js";
+export { loadConfig } from "./config.js";
 export {
-  formatIssueReport,
-  formatPullRequestReport,
-} from "./report/format.js";
-export type * from "./types.js";
+  applyApproval,
+  applyRejection,
+  assertCanGenerate,
+  parseApprovalRequest,
+  ApprovalError,
+} from "./core/approval.js";
+export { generateBotScaffold } from "./core/generate.js";
+export { recommendBots, extractJson } from "./core/grok/recommend.js";
+export { createSttProvider } from "./core/stt/factory.js";
+export { createApp } from "./server/app.js";
+export type * from "./core/types.js";
